@@ -7,7 +7,7 @@
   iOS d'abord, avec Expo
 </p>
 
-> **Où en est le projet :** la direction et les maquettes sont posées, et l'app repart de zéro. Le code contient aujourd'hui le socle : navigation, thème, logo et choix du type d'événement. Les images d'écrans de cette page sont des maquettes.
+> **Où en est le projet :** tous les écrans existent et l'app se parcourt en entier, avec des événements de démonstration. Il n'y a pas encore de serveur : tout reste sur le téléphone, et les autres personnes sont fictives. Les images d'écrans de cette page sont des maquettes.
 
 ## L'idée
 
@@ -57,16 +57,19 @@ Vif, simple, reconnaissable à son étoile.
 |---|---|---|
 | Violet | `#8F1FFF` | Action principale, logo, onglet actif |
 | Encre | `#1C1C1E` | Texte, bouton secondaire |
+| Jaune | `#FFC52E` | Les repas et les étoiles des notes, avec du texte encre |
 | Mauve | `#CFA8FF` | Accents et reflets |
 | Lilas | `#EEE2FF` | Fond des illustrations |
 | Brume | `#F5F2F9` | Champs et cartes |
 
+- **Violet pour une soirée, jaune pour un repas** : sur la carte, les prix, les fiches et la confirmation. Les boutons restent violets.
 - **L'étoile** à quatre branches est partout : logo, notes, jauge du cadeau. En grand, elle est coupée par le bord de l'écran.
 - **La police** est Urbanist, en 500, 700 et 800.
 - **Les dessins maison** : la coupe pour les soirées, la cloche pour les repas, le trophée pour le classement.
 - **La barre d'onglets** est celle du système, en Liquid Glass sur iPhone, teintée en violet.
 - **Les photos** montrent les événements. **Les illustrations** accompagnent l'arrivée et les écrans vides.
 - **Un écran, une idée** : fond blanc, une action violette, peu de cadres. Dans le doute, on enlève.
+- **Les icônes aident à lire** : elles remplacent des mots. Une bande sépare chaque partie d'un écran.
 
 Les couleurs, polices et arrondis vivent dans [`src/constants/theme.ts`](src/constants/theme.ts).
 
@@ -87,6 +90,7 @@ L'iPhone passe en premier : chaque écran y est conçu et testé avant le reste.
 |---|---|
 | `npm run typecheck` | Vérifie les types |
 | `npm run lint` | Vérifie le style du code |
+| `npm test` | Vérifie les calculs : places, notes, classement, filtres |
 
 Technique : Expo SDK 58, Expo Router, React Native, TypeScript et `react-native-svg` pour les dessins.
 
@@ -95,22 +99,23 @@ src/
   app/            Les écrans : un fichier, une adresse
     (tabs)/       Explorer, Carte, Créer, Messages, Profil
     nouveau/      La création d'une soirée ou d'un repas
-  components/     Écran type, icônes, étoile, logo, coupe, cloche
-  constants/      Thème et types d'événement
-assets/images/    Icônes de l'app et écran de lancement
+    evenement/    La fiche d'un événement
+    groupes/      Groupes dispo et création de groupe
+  components/     Écran type, sections, boutons, icônes, dessins
+  constants/      Couleurs, thèmes, villes et images
+  donnees/        Types, calculs, démonstration et stockage local
+assets/           Icônes de l'app, photos et illustrations
 docs/             Images de ce README
 ```
 
 ## La suite
 
 - [x] **Socle** : navigation, thème, logo, choix soirée ou repas
-- [ ] **Créer** : formulaires soirée et repas, fiche d'un événement
-- [ ] **Comptes** : inscription, connexion, profil, données en ligne
-- [ ] **Participer** : invitations, inventaire partagé, qui prépare quoi
-- [ ] **Trouver** : accueil par thème, recherche, carte
-- [ ] **Se parler** : messages, groupes, groupes dispo
-- [ ] **L'argent** : qui a mis combien, d'abord sans paiement dans l'app
-- [ ] **Noter** : étoiles, avis, classement par ville
+- [x] **Tous les écrans, en local** : arrivée, accueil, carte, création, fiche, argent, messages, groupes dispo, notes, classement
+- [ ] **Le serveur** : comptes, connexion et événements partagés entre téléphones
+- [ ] **En direct** : messages, invitations et notifications
+- [ ] **Les lieux** : placer un événement à partir de son adresse
+- [ ] **Android** : vérifier chaque écran
 
 ### Encore à décider
 
@@ -121,5 +126,5 @@ docs/             Images de ce README
 ## Crédits
 
 - [People illustrations by Storyset](https://storyset.com/people), recolorées
-- Photos des maquettes : [Unsplash](https://unsplash.com)
+- Photos : [Unsplash](https://unsplash.com)
 - Police : [Urbanist](https://fonts.google.com/specimen/Urbanist)

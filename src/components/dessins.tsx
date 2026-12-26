@@ -60,6 +60,25 @@ export function Coupe({ taille, couleur = couleurs.violet }: DessinProps) {
   );
 }
 
+/** Le trophée, symbole du classement. */
+export function Trophee({ taille, couleur = couleurs.violet }: DessinProps) {
+  return (
+    <Svg width={taille} height={taille} viewBox="0 0 100 100">
+      <Path d="M26 44H11C11 58 18 65 31 66M74 44H89C89 58 82 65 69 66" fill="none" stroke={couleur} strokeWidth={6} />
+      <Path
+        d="M24 36H76C76 58 69 71 54 74V85H68V93H32V85H46V74C31 71 24 58 24 36Z"
+        fill={couleur}
+        stroke={couleur}
+        strokeWidth={3}
+        strokeLinejoin="round"
+      />
+      <Path d="M31 43H69C68 58 62 66 50 67C38 66 32 58 31 43Z" fill={couleurs.mauve} />
+      <Path d="M31 43H50V67C38 66 32 58 31 43Z" fill={couleurs.lilas} />
+      <Branche x={30} k={0.4} couleur={couleurs.encre} />
+    </Svg>
+  );
+}
+
 /** La cloche, symbole des repas. */
 export function Cloche({ taille, couleur = couleurs.violet }: DessinProps) {
   return (

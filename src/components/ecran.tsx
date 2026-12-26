@@ -1,53 +1,48 @@
-import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icone } from '@/components/icone';
-import { couleurs, marge, polices } from '@/constants/theme';
+import { Pied, Texte } from '@/components/ui';
+import { couleurs, marge } from '@/constants/theme';
 
 type EcranProps = {
-  titre: string;
+  titre?: string;
   phrase?: string;
-  /** Affiche la flèche de retour. L'adresse sert de repli quand on arrive directement par un lien. */
-  retour?: Href;
+  /** Contenu bord à bord, sous la barre d'état : photo ou illustration. */
+  image?: ReactNode;
+  /** Action fixe en bas. */
+  pied?: ReactNode;
   children?: ReactNode;
 };
 
 /** Base commune des écrans : fond blanc, grand titre, une phrase, puis le contenu. */
-export function Ecran({ titre, phrase, retour, children }: EcranProps) {
+export function Ecran({ titre, phrase, image, pied, children }: EcranProps) {
   const insets = useSafeAreaInsets();
-  // Sur iOS, la ScrollView ajoute elle-même les marges de l'encoche et de la barre d'onglets.
-  const haut = Platform.OS === 'ios' ? 0 : insets.top;
+  // Sur iOS, la ScrollView ajoute elle-même les marges de l'encoche, de l'en-tête et de la barre d'onglets.
+  const haut = image || Platform.OS === 'ios' ? 0 : insets.top;
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={styles.fond}
-      contentContainerStyle={[styles.contenu, { paddingTop: haut + 16 }]}>
-      {retour ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Retour"
-          hitSlop={12}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace(retour))}
-          style={styles.retour}>
-          <Icone nom="retour" couleur={couleurs.encre} />
-        </Pressable>
-      ) : null}
-      <Text accessibilityRole="header" style={styles.titre}>
-        {titre}
-      </Text>
-      {phrase ? <Text style={styles.phrase}>{phrase}</Text> : null}
-      {children}
-    </ScrollView>
+    <View style={styles.fond}>
+      <ScrollView
+        contentInsetAdjustmentBehavior={image ? 'never' : 'automatic'}
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 32 }}>
+        {image}
+        <View style={{ paddingHorizontal: marge, paddingTop: haut + (image ? 24 : 12) }}>
+          {titre ? <Texte v="titre">{titre}</Texte> : null}
+          {phrase ? (
+            <Texte couleur={couleurs.gris} style={{ marginTop: 8 }}>
+              {phrase}
+            </Texte>
+          ) : null}
+          {children}
+        </View>
+      </ScrollView>
+      {pied ? <Pied>{pied}</Pied> : null}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  fond: { flex: 1, backgroundColor: couleurs.blanc },
-  contenu: { paddingHorizontal: marge, paddingBottom: 32 },
-  retour: { alignSelf: 'flex-start', marginLeft: -8, marginBottom: 14 },
-  titre: { fontFamily: polices.titre, fontSize: 38, lineHeight: 42, color: couleurs.encre },
-  phrase: { fontFamily: polices.texte, fontSize: 18, lineHeight: 25, color: couleurs.gris, marginTop: 8 },
-});
+const styles = StyleSheet.create({ fond: { flex: 1, backgroundColor: couleurs.blanc } });

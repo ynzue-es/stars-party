@@ -1,10 +1,12 @@
-import { Link } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Cloche, Coupe } from '@/components/dessins';
 import { Ecran } from '@/components/ecran';
-import { TYPES, type TypeEvenement } from '@/constants/evenements';
-import { arrondis, couleurs, polices } from '@/constants/theme';
+import { Texte } from '@/components/ui';
+import { arrondis, couleurs, teintes } from '@/constants/theme';
+import { TYPES } from '@/constants/themes';
+import type { TypeEvenement } from '@/donnees/types';
 
 export default function Creer() {
   return (
@@ -20,20 +22,21 @@ export default function Creer() {
 function Choix({ type }: { type: TypeEvenement }) {
   const { titre, phrase } = TYPES[type];
   const soiree = type === 'soiree';
-  const texte = { color: soiree ? couleurs.blanc : couleurs.encre };
+  const couleur = teintes[type].texte;
 
   return (
-    <Link href={{ pathname: '/nouveau/[type]', params: { type } }} asChild>
-      <Pressable
-        accessibilityRole="button"
-        style={StyleSheet.flatten([styles.carte, { backgroundColor: soiree ? couleurs.violet : couleurs.lilas }])}>
-        <View style={styles.dessin}>
-          {soiree ? <Coupe taille={130} couleur={couleurs.blanc} /> : <Cloche taille={130} />}
-        </View>
-        <Text style={[styles.titre, texte]}>{titre}</Text>
-        <Text style={[styles.phrase, texte]}>{phrase}</Text>
-      </Pressable>
-    </Link>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: '/nouveau/[type]', params: { type } })}
+      style={({ pressed }) => [styles.carte, { backgroundColor: teintes[type].fond, opacity: pressed ? 0.85 : 1 }]}>
+      <View style={styles.dessin}>
+        {soiree ? <Coupe taille={130} couleur={couleurs.blanc} /> : <Cloche taille={130} />}
+      </View>
+      <Texte v="titre" couleur={couleur}>
+        {titre}
+      </Texte>
+      <Texte couleur={couleur}>{phrase}</Texte>
+    </Pressable>
   );
 }
 
@@ -41,6 +44,4 @@ const styles = StyleSheet.create({
   choix: { gap: 14, marginTop: 22 },
   carte: { height: 240, borderRadius: arrondis.carte, padding: 24, justifyContent: 'flex-end', overflow: 'hidden' },
   dessin: { position: 'absolute', right: 18, top: 18 },
-  titre: { fontFamily: polices.titre, fontSize: 34, lineHeight: 38 },
-  phrase: { fontFamily: polices.texte, fontSize: 18, marginTop: 4 },
 });

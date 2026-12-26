@@ -1,5 +1,156 @@
+import { router, type Href } from 'expo-router';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+
+import { Trophee } from '@/components/dessins';
 import { Ecran } from '@/components/ecran';
+import { Icone, type NomIcone } from '@/components/icone';
+import { Avatar, AvatarGroupe, Bouton, Info, LigneEvenement, Section, Texte } from '@/components/ui';
+import { couleurs } from '@/constants/theme';
+import { estPasse, participe } from '@/donnees/calculs';
+import { prenom, useMagasin, useMaintenant } from '@/donnees/magasin';
+import type { Evenement } from '@/donnees/types';
 
 export default function Profil() {
-  return <Ecran titre="Ton profil" phrase="Tes événements, tes groupes et ta note d’hôte arriveront ici." />;
+  const { etat, toutEffacer } = useMagasin();
+  const maintenant = useMaintenant();
+  const moi = etat.moi;
+  if (!moi) return null;
+
+  const miens = etat.evenements.filter((e) => participe(e, 'moi')).sort((a, b) => a.date.localeCompare(b.date));
+  const aVenir = miens.filter((e) => !estPasse(e, maintenant));
+  const passes = miens.filter((e) => estPasse(e, maintenant));
+  const favoris = etat.evenements.filter((e) => etat.favoris.includes(e.id) && !participe(e, 'moi'));
+  const groupes = etat.groupes.filter((g) => g.membres.includes('moi'));
+
+  const chiffres: [number, string, NomIcone][] = [
+    [miens.length, 'sorties', 'ballons'],
+    [miens.filter((e) => e.hote === 'moi').length, 'organisées', 'maison'],
+    [miens.flatMap((e) => e.apports ?? []).filter((a) => a.par === 'moi').length, 'à ramener', 'panier'],
+  ];
+
+  const role = (e: Evenement): { icone: NomIcone; texte: string } => {
+    if (e.hote === 'moi') return { icone: 'maison', texte: 'Chez toi' };
+    const objets = e.apports?.filter((a) => a.par === 'moi').map((a) => a.nom);
+    return objets?.length ? { icone: 'panier', texte: objets.join(', ') } : { icone: 'lieu', texte: e.quartier };
+  };
+
+  return (
+    <Ecran>
+      <View style={styles.ligne}>
+        <Avatar nom={moi.prenom} taille={84} teinte={0} />
+        <View style={{ flex: 1 }}>
+          <Texte v="titre">{moi.prenom}</Texte>
+          <Info icone="lieu" texte={moi.ville} />
+        </View>
+      </View>
+
+      <View style={styles.chiffres}>
+        {chiffres.map(([n, nom, icone]) => (
+          <View key={nom} style={styles.chiffre}>
+            <Icone nom={icone} couleur={couleurs.violet} />
+            <Texte v="section">{n}</Texte>
+            <Texte v="petit">{nom}</Texte>
+          </View>
+        ))}
+      </View>
+
+      <Pressable accessibilityRole="button" onPress={() => router.push('/classement')} style={styles.classement}>
+        <View style={{ flex: 1 }}>
+          <Texte v="section">Les meilleurs hôtes</Texte>
+          <Texte>Le classement de {moi.ville}</Texte>
+        </View>
+        <Trophee taille={84} />
+      </Pressable>
+
+      <Liste titre="À venir" icone="date" evenements={aVenir} maintenant={maintenant} detail={role} />
+      {aVenir.length === 0 ? (
+        <Texte couleur={couleurs.gris} style={{ marginTop: 28 }}>
+          Rien de prévu pour l’instant. Jette un œil à l’accueil.
+        </Texte>
+      ) : null}
+      <Liste titre="Favoris" icone="coeur" evenements={favoris} maintenant={maintenant} />
+      <Liste titre="Passés" icone="ok" evenements={passes} maintenant={maintenant} />
+
+      <Section titre="Mes groupes" icone="groupe">
+        <View style={{ gap: 18 }}>
+          {groupes.map((g) => (
+            <View key={g.id} style={styles.ligne}>
+              <AvatarGroupe noms={g.membres.map((m) => prenom(etat, m))} taille={52} />
+              <View style={{ flex: 1 }}>
+                <Texte v="fort">{g.nom}</Texte>
+                <Texte v="petit">{g.membres.map((m) => prenom(etat, m)).join(', ')}</Texte>
+              </View>
+            </View>
+          ))}
+          <Bouton
+            titre="Créer un groupe"
+            genre="lilas"
+            onPress={() => router.push('/groupes/nouveau' satisfies Href)}
+          />
+        </View>
+      </Section>
+
+      <View style={styles.bas}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            Alert.alert('Tout effacer ?', 'Ton profil et tes événements seront supprimés de ce téléphone.', [
+              { text: 'Annuler', style: 'cancel' },
+              { text: 'Tout effacer', style: 'destructive', onPress: toutEffacer },
+            ])
+          }>
+          <Texte v="fort">Tout effacer et recommencer</Texte>
+        </Pressable>
+        <Texte v="petit" accessibilityRole="link" onPress={() => Linking.openURL('https://storyset.com/people')}>
+          People illustrations by Storyset. Photos Unsplash.
+        </Texte>
+      </View>
+    </Ecran>
+  );
 }
+
+function Liste({
+  titre,
+  icone,
+  evenements,
+  maintenant,
+  detail,
+}: {
+  titre: string;
+  icone: NomIcone;
+  evenements: Evenement[];
+  maintenant: number;
+  detail?: (e: Evenement) => { icone: NomIcone; texte: string };
+}) {
+  if (evenements.length === 0) return null;
+  return (
+    <Section titre={titre} icone={icone}>
+      <View style={{ gap: 18 }}>
+        {evenements.map((e) => (
+          <LigneEvenement
+            key={e.id}
+            evenement={e}
+            maintenant={maintenant}
+            detail={detail?.(e)}
+            onPress={() => router.push({ pathname: '/evenement/[id]', params: { id: e.id } })}
+          />
+        ))}
+      </View>
+    </Section>
+  );
+}
+
+const styles = StyleSheet.create({
+  ligne: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  chiffres: { flexDirection: 'row', gap: 12, marginTop: 24 },
+  classement: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 24,
+    padding: 22,
+    borderRadius: 28,
+    backgroundColor: couleurs.lilas,
+  },
+  chiffre: { flex: 1, gap: 4, padding: 14, borderRadius: 24, backgroundColor: couleurs.brume },
+  bas: { marginTop: 40, gap: 16 },
+});
