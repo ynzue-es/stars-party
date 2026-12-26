@@ -1,67 +1,31 @@
-import { Tabs } from 'expo-router/js-tabs';
-import { StyleSheet, View } from 'react-native';
+import { NativeTabs } from 'expo-router/native-tabs';
 
-import { Etoile } from '@/components/dessins';
-import { Icone, type NomIcone } from '@/components/icone';
 import { couleurs } from '@/constants/theme';
 
-const ONGLETS: { name: string; title: string; icone: NomIcone }[] = [
-  { name: 'index', title: 'Explorer', icone: 'explorer' },
-  { name: 'carte', title: 'Carte', icone: 'carte' },
-  { name: 'creer', title: 'Créer', icone: 'creer' },
-  { name: 'messages', title: 'Messages', icone: 'messages' },
-  { name: 'profil', title: 'Profil', icone: 'profil' },
-];
-
-/** Icônes seules, avec une petite étoile sous l'onglet actif. Le titre reste lu par les lecteurs d'écran. */
+/** Barre d'onglets du système : Liquid Glass sur iOS, Material sur Android. */
 export default function Onglets() {
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarShowLabel: false,
-        tabBarActiveTintColor: couleurs.violet,
-        tabBarInactiveTintColor: couleurs.encre,
-        tabBarStyle: styles.barre,
-        tabBarIconStyle: styles.zone,
-      }}>
-      {ONGLETS.map(({ name, title, icone }) => (
-        <Tabs.Screen
-          key={name}
-          name={name}
-          options={{
-            title,
-            tabBarAccessibilityLabel: title,
-            tabBarIcon: ({ color, focused }) =>
-              name === 'creer' ? (
-                <View style={styles.creer}>
-                  <Icone nom={icone} taille={26} couleur={couleurs.blanc} />
-                </View>
-              ) : (
-                <View style={styles.onglet}>
-                  <Icone nom={icone} couleur={color} />
-                  <View style={{ opacity: focused ? 1 : 0 }}>
-                    <Etoile taille={11} />
-                  </View>
-                </View>
-              ),
-          }}
-        />
-      ))}
-    </Tabs>
+    <NativeTabs tintColor={couleurs.violet}>
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Label>Explorer</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="sparkles" md="explore" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="carte">
+        <NativeTabs.Trigger.Label>Carte</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'map', selected: 'map.fill' }} md="map" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="creer">
+        <NativeTabs.Trigger.Label>Créer</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'plus.circle', selected: 'plus.circle.fill' }} md="add_circle" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="messages">
+        <NativeTabs.Trigger.Label>Messages</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'bubble', selected: 'bubble.fill' }} md="chat_bubble" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="profil">
+        <NativeTabs.Trigger.Label>Profil</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'person', selected: 'person.fill' }} md="person" />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }
-
-const styles = StyleSheet.create({
-  barre: { backgroundColor: couleurs.blanc, borderTopWidth: 0, elevation: 0, shadowOpacity: 0 },
-  zone: { width: 48, height: 48 },
-  onglet: { alignItems: 'center', gap: 3 },
-  creer: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: couleurs.violet,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

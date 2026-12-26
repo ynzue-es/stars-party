@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icone } from '@/components/icone';
@@ -16,10 +16,15 @@ type EcranProps = {
 
 /** Base commune des écrans : fond blanc, grand titre, une phrase, puis le contenu. */
 export function Ecran({ titre, phrase, retour, children }: EcranProps) {
-  const { top } = useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
+  // Sur iOS, la ScrollView ajoute elle-même les marges de l'encoche et de la barre d'onglets.
+  const haut = Platform.OS === 'ios' ? 0 : insets.top;
 
   return (
-    <ScrollView style={styles.fond} contentContainerStyle={[styles.contenu, { paddingTop: top + 16 }]}>
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      style={styles.fond}
+      contentContainerStyle={[styles.contenu, { paddingTop: haut + 16 }]}>
       {retour ? (
         <Pressable
           accessibilityRole="button"

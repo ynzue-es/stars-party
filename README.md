@@ -61,9 +61,10 @@ Vif, simple, reconnaissable à son étoile.
 | Lilas | `#EEE2FF` | Fond des illustrations |
 | Brume | `#F5F2F9` | Champs et cartes |
 
-- **L'étoile** à quatre branches est partout : logo, onglet actif, note, jauge du cadeau. En grand, elle est coupée par le bord de l'écran.
+- **L'étoile** à quatre branches est partout : logo, notes, jauge du cadeau. En grand, elle est coupée par le bord de l'écran.
 - **La police** est Urbanist, en 500, 700 et 800.
 - **Les dessins maison** : la coupe pour les soirées, la cloche pour les repas, le trophée pour le classement.
+- **La barre d'onglets** est celle du système, en Liquid Glass sur iPhone, teintée en violet.
 - **Les photos** montrent les événements. **Les illustrations** accompagnent l'arrivée et les écrans vides.
 - **Un écran, une idée** : fond blanc, une action violette, peu de cadres. Dans le doute, on enlève.
 
