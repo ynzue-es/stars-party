@@ -105,6 +105,7 @@ src/
   constants/      Couleurs, thèmes, villes et images
   donnees/        Types, calculs, démonstration et stockage local
 assets/           Icônes de l'app, photos et illustrations
+site/             Le site et le blog, en Next.js (voir site/README.md)
 docs/             Images de ce README
 ```
 

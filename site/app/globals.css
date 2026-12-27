@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* Les couleurs de l'app (src/constants/theme.ts). Violet pour une soirée, jaune pour un repas. */
+@theme {
+  --color-violet: #8f1fff;
+  --color-violet-fonce: #7a10e3;
+  --color-jaune: #ffc52e;
+  --color-jaune-fonce: #ffb300;
+  --color-jaune-clair: #fff1cc;
+  --color-encre: #1c1c1e;
+  --color-mauve: #cfa8ff;
+  --color-lilas: #eee2ff;
+  --color-brume: #f5f2f9;
+  --color-trait: #eee8f5;
+  --color-gris: #625d6b;
+}
+
+body {
+  background: white;
+  color: var(--color-encre);
+  font-family: var(--font-urbanist), system-ui, sans-serif;
+  font-weight: 500;
+}
+
+.titre {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-violet);
+  outline-offset: 3px;
+}
+.sur-violet :focus-visible {
+  outline-color: white;
+}
+
+/* L'étoile derrière les téléphones de l'accueil tourne très lentement. */
+@keyframes tourne {
+  to { rotate: 360deg; }
+}
+.hero-etoile { animation: tourne 120s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-etoile { animation: none; }
+}
