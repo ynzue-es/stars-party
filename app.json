@@ -8,7 +8,17 @@
     "scheme": "starsparty",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "fr.starsparty.app",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "fr",
+        "CFBundleLocalizations": [
+          "fr"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -29,7 +39,15 @@
         {
           "backgroundColor": "#8F1FFF",
           "image": "./assets/images/splash.png",
-          "imageWidth": 140
+          "imageWidth": 118
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pour mettre ta photo sur ton profil et tes événements.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       "expo-font",
@@ -38,6 +56,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "8b347dbf-dd9f-42dd-be1b-c11cb6b8cc47"
+      }
+    },
+    "owner": "ynzue-es"
   }
 }

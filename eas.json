@@ -1,0 +1,21 @@
+{
+  "cli": {
+    "version": ">=16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "production": {
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6853806171",
+        "ascApiKeyPath": "/Users/yannis/.appstoreconnect/private_keys/AuthKey_W45N24XFWK.p8",
+        "ascApiKeyIssuerId": "37d4351d-2aed-411b-9779-02b20bd17f67",
+        "ascApiKeyId": "W45N24XFWK"
+      }
+    }
+  }
+}

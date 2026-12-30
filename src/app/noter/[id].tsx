@@ -1,15 +1,16 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Etoile } from '@/components/dessins';
+import { Appui } from '@/components/appui';
+import { EtoileNote } from '@/components/dessins';
 import { Ecran } from '@/components/ecran';
 import { Bouton, Champ, Puce, Texte } from '@/components/ui';
-import { photos } from '@/constants/images';
 import { couleurs } from '@/constants/theme';
 import { aNoter } from '@/donnees/calculs';
 import { prenom, useMagasin, useMaintenant } from '@/donnees/magasin';
+import { source } from '@/donnees/photos';
 
 const TOPS = {
   soiree: ['L’ambiance', 'L’accueil', 'La musique', 'Le lieu', 'L’organisation'],
@@ -29,7 +30,7 @@ export default function Noter() {
 
   return (
     <Ecran
-      image={<Image source={photos[e.photo]} contentFit="cover" accessible={false} style={styles.photo} />}
+      image={<Image source={source(e.photo)} contentFit="cover" accessible={false} style={styles.photo} />}
       titre={`C’était comment chez ${prenom(etat, e.hote)} ?`}
       phrase={e.titre}
       pied={
@@ -44,14 +45,14 @@ export default function Noter() {
       }>
       <View style={styles.etoiles}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable
+          <Appui
             key={n}
             accessibilityRole="button"
             accessibilityLabel={`${n} étoile${n > 1 ? 's' : ''}`}
             accessibilityState={{ selected: n === etoiles }}
             onPress={() => setEtoiles(n)}>
-            <Etoile taille={56} couleur={n <= etoiles ? couleurs.jaune : couleurs.eteint} />
-          </Pressable>
+            <EtoileNote taille={56} couleur={n <= etoiles ? couleurs.jaune : couleurs.eteint} />
+          </Appui>
         ))}
       </View>
       <Texte v="fort">Qu’est-ce qui était top ?</Texte>

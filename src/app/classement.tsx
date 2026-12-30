@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Etoile } from '@/components/dessins';
+import { Appui } from '@/components/appui';
+import { EtoileNote } from '@/components/dessins';
 import { Ecran } from '@/components/ecran';
 import { Avatar, Puce, Texte } from '@/components/ui';
 import { couleurs } from '@/constants/theme';
@@ -41,7 +42,7 @@ export default function Classement() {
           const ligne = lignes[rang];
           if (!ligne) return <View key={rang} style={{ flex: 1 }} />;
           return (
-            <Pressable
+            <Appui
               key={rang}
               accessibilityRole="button"
               accessibilityLabel={`Rang ${rang + 1}, ${ligne.personne.prenom}, ${virgule(moyenne(ligne.bilan))} sur 5`}
@@ -57,13 +58,13 @@ export default function Classement() {
                   {virgule(moyenne(ligne.bilan))}
                 </Texte>
               </View>
-            </Pressable>
+            </Appui>
           );
         })}
       </View>
 
       {lignes.slice(3).map(({ personne, bilan: b }, i) => (
-        <Pressable key={personne.id} accessibilityRole="button" onPress={() => voir(personne.id)} style={styles.ligne}>
+        <Appui key={personne.id} accessibilityRole="button" onPress={() => voir(personne.id)} style={styles.ligne}>
           <Texte v="fort" style={{ width: 24 }}>
             {i + 4}
           </Texte>
@@ -73,8 +74,8 @@ export default function Classement() {
             <Texte v="petit">{b.evenements} événements</Texte>
           </View>
           <Texte v="fort">{virgule(moyenne(b))}</Texte>
-          <Etoile taille={18} couleur={couleurs.jaune} />
-        </Pressable>
+          <EtoileNote taille={18} couleur={couleurs.jaune} />
+        </Appui>
       ))}
 
       {classe ? null : (

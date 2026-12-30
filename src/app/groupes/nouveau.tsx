@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Appui } from '@/components/appui';
 import { Ecran } from '@/components/ecran';
 import { Icone } from '@/components/icone';
 import { Avatar, Bouton, Champ, Texte } from '@/components/ui';
@@ -32,7 +33,7 @@ export default function NouveauGroupe() {
       {etat.personnes.map((p) => {
         const choisi = membres.includes(p.id);
         return (
-          <Pressable
+          <Appui
             key={p.id}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: choisi }}
@@ -45,7 +46,7 @@ export default function NouveauGroupe() {
             <View style={[styles.case, choisi && { backgroundColor: couleurs.violet, borderColor: couleurs.violet }]}>
               {choisi ? <Icone nom="ok" taille={18} couleur={couleurs.blanc} /> : null}
             </View>
-          </Pressable>
+          </Appui>
         );
       })}
     </Ecran>

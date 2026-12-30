@@ -2,15 +2,19 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Appui } from '@/components/appui';
+import { ChampLieu } from '@/components/champ-lieu';
 import { Ecran } from '@/components/ecran';
-import { Bouton, Champ, Compteur, Option, Puce, Section, Texte } from '@/components/ui';
+import { Icone } from '@/components/icone';
+import { Bouton, Champ, ChampAjout, Compteur, Option, Puce, Section, Texte } from '@/components/ui';
 import { photos, type NomPhoto } from '@/constants/images';
 import { couleurs, marge } from '@/constants/theme';
 import { THEMES, TYPES } from '@/constants/themes';
 import { useMagasin, useMaintenant } from '@/donnees/magasin';
-import type { Apport, Theme, TypeEvenement } from '@/donnees/types';
+import { choisirPhoto, source } from '@/donnees/photos';
+import type { Apport, Endroit, Photo, PhotoPerso, Theme, TypeEvenement } from '@/donnees/types';
 
 const SUGGESTIONS: Record<TypeEvenement, Omit<Apport, 'id'>[]> = {
   soiree: [
@@ -46,14 +50,17 @@ function Formulaire({ depart }: { depart: TypeEvenement }) {
   const [type, setType] = useState(depart);
   const [theme, setTheme] = useState<Theme>(TYPES[depart].themes[0]);
   const [titre, setTitre] = useState('');
-  const [photo, setPhoto] = useState<NomPhoto>(THEMES[TYPES[depart].themes[0]].photo);
+  const [photo, setPhoto] = useState<Photo>(THEMES[TYPES[depart].themes[0]].photo);
   const [date, setDate] = useState(() => {
     const d = new Date(maintenant + 7 * 86400000);
     d.setHours(20, 0, 0, 0);
     return d;
   });
-  const [quartier, setQuartier] = useState('');
-  const [adresse, setAdresse] = useState('');
+  const [perso, setPerso] = useState<PhotoPerso | null>(null);
+  const [endroit, setEndroit] = useState<Endroit | null>(null);
+  const [acces, setAcces] = useState('');
+  /** Tant qu'on n'y touche pas : visible pour un bar ou une boîte, cachée pour une adresse. */
+  const [montrer, setMontrer] = useState<boolean | null>(null);
   const [places, setPlaces] = useState(depart === 'repas' ? 8 : 20);
 
   const [prive, setPrive] = useState(true);
@@ -74,24 +81,45 @@ function Formulaire({ depart }: { depart: TypeEvenement }) {
   const manque = [
     !titre.trim() && 'son nom',
     !futur && 'une date à venir',
-    !quartier.trim() && 'le quartier',
+    !endroit && 'le lieu',
     soiree && avecCadeau && !cadeau.trim() && 'le cadeau',
   ].filter(Boolean);
 
+  const adresseVisible = montrer ?? Boolean(endroit?.lieu);
+  const personnels = apports.filter((nom) => !SUGGESTIONS[type].some((s) => s.nom === nom));
+
   const choisirTheme = (t: Theme) => {
     setTheme(t);
-    setPhoto(THEMES[t].photo);
+    // Changer d'ambiance ne remplace pas une photo choisie par l'hôte.
+    if (photo !== perso) setPhoto(THEMES[t].photo);
+  };
+
+  const prendrePhoto = async () => {
+    try {
+      const choisie = await choisirPhoto([4, 3]);
+      if (!choisie) return;
+      setPerso(choisie);
+      setPhoto(choisie);
+    } catch {
+      Alert.alert('Photo illisible', 'Essaie avec une autre photo.');
+    }
+  };
+
+  const ajouterObjet = (nom: string) => {
+    if (!apports.some((a) => a.toLowerCase() === nom.toLowerCase())) setApports([...apports, nom]);
   };
 
   const publier = () => {
+    if (!endroit) return;
     const id = creerEvenement({
+      ...endroit,
       type,
       theme,
       titre: titre.trim(),
       photo,
       date: date.toISOString(),
-      quartier: quartier.trim(),
-      adresse: adresse.trim(),
+      adresseVisible: !prive && adresseVisible,
+      acces: acces.trim() || undefined,
       places,
       prive,
       prix: payant ? prix : 0,
@@ -175,10 +203,27 @@ function Formulaire({ depart }: { depart: TypeEvenement }) {
             contentInsetAdjustmentBehavior="never"
             style={{ marginHorizontal: -marge }}
             contentContainerStyle={{ paddingHorizontal: marge, gap: 10 }}>
+            <Appui
+              accessibilityRole="button"
+              accessibilityLabel="Mettre ma photo"
+              accessibilityState={{ selected: perso !== null && photo === perso }}
+              onPress={prendrePhoto}
+              style={[styles.photo, perso !== null && photo === perso && { borderColor: couleurs.violet }]}>
+              {perso ? (
+                <Image source={source(perso)} contentFit="cover" style={{ flex: 1, borderRadius: 18 }} />
+              ) : (
+                <View style={styles.maPhoto}>
+                  <Icone nom="plus" couleur={couleurs.violet} />
+                  <Texte v="petit" couleur={couleurs.violet}>
+                    Ta photo
+                  </Texte>
+                </View>
+              )}
+            </Appui>
             {(Object.keys(photos) as NomPhoto[])
               .sort((a, b) => Number(b === THEMES[theme].photo) - Number(a === THEMES[theme].photo))
               .map((nom) => (
-                <Pressable
+                <Appui
                   key={nom}
                   accessibilityRole="button"
                   accessibilityLabel={`Photo ${nom}`}
@@ -186,7 +231,7 @@ function Formulaire({ depart }: { depart: TypeEvenement }) {
                   onPress={() => setPhoto(nom)}
                   style={[styles.photo, nom === photo && { borderColor: couleurs.violet }]}>
                   <Image source={photos[nom]} contentFit="cover" style={{ flex: 1, borderRadius: 18 }} />
-                </Pressable>
+                </Appui>
               ))}
           </ScrollView>
         </View>
@@ -211,29 +256,39 @@ function Formulaire({ depart }: { depart: TypeEvenement }) {
             />
           </View>
 
-          <Champ
-            icone="lieu"
-            label="Le quartier"
-            placeholder="Visible par tous"
-            value={quartier}
-            onChangeText={setQuartier}
-            maxLength={40}
-          />
-          <Champ
-            icone="maison"
-            label="L’adresse"
-            placeholder="Pour les inscrits seulement"
-            value={adresse}
-            onChangeText={setAdresse}
-            maxLength={120}
-            textContentType="fullStreetAddress"
-          />
+          <ChampLieu label="Où" placeholder="Une adresse, un bar, une boîte" valeur={endroit} onChange={setEndroit} />
+          {endroit ? (
+            <Champ
+              icone="maison"
+              placeholder="Étage, code (inscrits seulement)"
+              value={acces}
+              onChangeText={setAcces}
+              maxLength={80}
+            />
+          ) : null}
+          <View>
+            <Option
+              icone="cadenas"
+              titre="Privé"
+              phrase={prive ? 'Seuls tes invités le voient' : 'Tout le monde peut le voir'}
+              active={prive}
+              onChange={setPrive}
+            />
+            {prive ? null : (
+              <Option
+                icone="lieu"
+                titre="Montrer l’adresse"
+                phrase={adresseVisible ? 'Visible par tous' : 'Les autres ne voient que le quartier'}
+                active={adresseVisible}
+                onChange={setMontrer}
+              />
+            )}
+          </View>
           <Compteur label={soiree ? 'Places' : 'Couverts'} valeur={places} onChange={setPlaces} min={2} max={200} />
         </View>
       </Section>
 
       <Section type={type} titre="Les options" icone="plus">
-        <Option icone="cadenas" titre="Sur invitation" active={prive} onChange={setPrive} />
         <Option icone="ticket" titre="Participation" phrase="À régler sur place" active={payant} onChange={setPayant}>
           <Compteur label="Par personne" valeur={prix} onChange={setPrix} min={1} max={100} suffixe=" €" />
         </Option>
@@ -252,7 +307,17 @@ function Formulaire({ depart }: { depart: TypeEvenement }) {
                 onPress={() => setApports(apports.includes(nom) ? apports.filter((a) => a !== nom) : [...apports, nom])}
               />
             ))}
+            {personnels.map((nom) => (
+              <Puce
+                key={nom}
+                titre={nom}
+                icone="panier"
+                active
+                onPress={() => setApports(apports.filter((a) => a !== nom))}
+              />
+            ))}
           </View>
+          <ChampAjout placeholder="Autre chose" onAjout={ajouterObjet} />
         </Option>
         {soiree ? (
           <>
@@ -294,5 +359,13 @@ const styles = StyleSheet.create({
   champs: { gap: 24, marginTop: 24 },
   puces: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   photo: { width: 112, height: 112, padding: 3, borderRadius: 24, borderWidth: 3, borderColor: 'transparent' },
+  maPhoto: {
+    flex: 1,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    backgroundColor: couleurs.lilas,
+  },
   date: { flexDirection: 'row', alignItems: 'center' },
 });

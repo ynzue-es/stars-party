@@ -17,6 +17,7 @@ export default function GroupesDispo() {
 
   return (
     <Ecran
+      tirage
       titre="Groupes dispo"
       phrase="Pas de soirée prévue, juste envie de sortir."
       pied={<Bouton titre="Mon groupe est dispo" onPress={() => router.push('/groupes/publier')} />}>

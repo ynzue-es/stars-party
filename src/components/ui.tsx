@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
-  Pressable,
   StyleSheet,
   Switch,
   Text,
@@ -16,12 +15,13 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Etoile } from '@/components/dessins';
+import { Appui } from '@/components/appui';
+import { EtoileNote } from '@/components/dessins';
 import { Icone, type NomIcone } from '@/components/icone';
-import { photos } from '@/constants/images';
 import { arrondis, couleurs, marge, polices, teintes } from '@/constants/theme';
-import { jour, prix } from '@/donnees/calculs';
-import type { Evenement, TypeEvenement } from '@/donnees/types';
+import { jour, ou } from '@/donnees/calculs';
+import { source } from '@/donnees/photos';
+import type { Evenement, PhotoPerso, TypeEvenement } from '@/donnees/types';
 
 type Variante = 'titre' | 'section' | 'fort' | 'corps' | 'petit';
 
@@ -61,14 +61,14 @@ export function Bouton({
     blanc: [couleurs.blanc, couleurs.violet],
   }[genre];
   return (
-    <Pressable
+    <Appui
       accessibilityRole="button"
       accessibilityState={{ disabled: inactif }}
       disabled={inactif}
       onPress={onPress}
-      style={({ pressed }) => [s.bouton, { backgroundColor: fond, opacity: inactif ? 0.4 : pressed ? 0.8 : 1 }, style]}>
+      style={[s.bouton, { backgroundColor: fond, opacity: inactif ? 0.4 : 1 }, style]}>
       <Text style={[s.boutonTexte, { color: texte }]}>{titre}</Text>
-    </Pressable>
+    </Appui>
   );
 }
 
@@ -145,14 +145,14 @@ export function Puce({
 }) {
   const couleur = active ? couleurs.blanc : couleurs.encre;
   return (
-    <Pressable
+    <Appui
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={onPress}
       style={[s.puce, active && { backgroundColor: couleurs.violet }]}>
       {icone ? <Icone nom={icone} taille={20} couleur={couleur} /> : null}
       <Text style={[s.puceTexte, { color: couleur }]}>{titre}</Text>
-    </Pressable>
+    </Appui>
   );
 }
 
@@ -179,6 +179,40 @@ export function Champ({ label, icone, style, ...reste }: TextInputProps & { labe
           <Icone nom={icone} taille={22} couleur={couleurs.gris} />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** Un champ pour allonger une liste : on valide au clavier ou avec le bouton. */
+export function ChampAjout({ placeholder, onAjout }: { placeholder: string; onAjout: (texte: string) => void }) {
+  const [texte, setTexte] = useState('');
+  const vide = !texte.trim();
+  const ajouter = () => {
+    if (vide) return;
+    onAjout(texte.trim());
+    setTexte('');
+  };
+  return (
+    <View style={s.ligne}>
+      <View style={{ flex: 1 }}>
+        <Champ
+          placeholder={placeholder}
+          value={texte}
+          onChangeText={setTexte}
+          onSubmitEditing={ajouter}
+          submitBehavior="submit"
+          returnKeyType="done"
+          maxLength={40}
+        />
+      </View>
+      <Appui
+        accessibilityRole="button"
+        accessibilityLabel="Ajouter"
+        disabled={vide}
+        onPress={ajouter}
+        style={[s.ajout, vide && { opacity: 0.4 }]}>
+        <Icone nom="plus" couleur={couleurs.blanc} />
+      </Appui>
     </View>
   );
 }
@@ -237,14 +271,14 @@ export function Compteur({
   suffixe?: string;
 }) {
   const bouton = (signe: '−' | '+', cible: number) => (
-    <Pressable
+    <Appui
       accessibilityRole="button"
       accessibilityLabel={`${signe === '+' ? 'Augmenter' : 'Réduire'} : ${label}`}
       disabled={cible < min || cible > max}
       onPress={() => onChange(cible)}
       style={[s.rond, { opacity: cible < min || cible > max ? 0.35 : 1 }]}>
       <Text style={s.signe}>{signe}</Text>
-    </Pressable>
+    </Appui>
   );
   return (
     <View style={s.ligne}>
@@ -268,8 +302,27 @@ const TEINTES = [
   [couleurs.encre, couleurs.blanc],
 ] as const;
 
-export function Avatar({ nom, taille = 44, teinte }: { nom: string; taille?: number; teinte?: number }) {
+export function Avatar({
+  nom,
+  taille = 44,
+  teinte,
+  photo,
+}: {
+  nom: string;
+  taille?: number;
+  teinte?: number;
+  photo?: PhotoPerso;
+}) {
   const [fond, texte] = TEINTES[(teinte ?? nom.charCodeAt(0)) % TEINTES.length];
+  if (photo)
+    return (
+      <Image
+        source={source(photo)}
+        contentFit="cover"
+        accessible={false}
+        style={{ width: taille, height: taille, borderRadius: taille / 2 }}
+      />
+    );
   return (
     // L'initiale ne dit rien de plus que le prénom affiché à côté.
     <View
@@ -306,52 +359,26 @@ export function AvatarGroupe({ noms, taille = 48 }: { noms: string[]; taille?: n
   );
 }
 
-export function Etoiles({ note, taille = 18 }: { note: number; taille?: number }) {
+/** Quelques visages qui se chevauchent. */
+export function Pile({ noms }: { noms: string[] }) {
   return (
-    <View accessible accessibilityLabel={`${note} étoiles sur 5`} style={{ flexDirection: 'row', gap: 3 }}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Etoile key={n} taille={taille} couleur={n <= Math.round(note) ? couleurs.jaune : couleurs.eteint} />
+    <View style={{ flexDirection: 'row', paddingRight: 8 }}>
+      {noms.slice(0, 4).map((nom, i) => (
+        <View key={i} style={s.tete}>
+          <Avatar nom={nom} taille={30} teinte={i + 1} />
+        </View>
       ))}
     </View>
   );
 }
 
-/** La grande carte de l'accueil : une photo, un nom, un prix. */
-export function CarteEvenement({
-  evenement,
-  maintenant,
-  hauteur = 260,
-  onPress,
-}: {
-  evenement: Evenement;
-  maintenant: number;
-  hauteur?: number;
-  onPress: () => void;
-}) {
+export function Etoiles({ note, taille = 18 }: { note: number; taille?: number }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-      <Image
-        source={photos[evenement.photo]}
-        contentFit="cover"
-        accessible={false}
-        style={{ width: '100%', height: hauteur, borderRadius: arrondis.carte }}
-      />
-      <View style={[s.ligne, { marginTop: 12 }]}>
-        <Texte v="fort" style={s.carteTitre} numberOfLines={1}>
-          {evenement.titre}
-        </Texte>
-        {/* La même étiquette que sur la carte : sa couleur dit soirée ou repas. */}
-        <View style={[s.prix, { backgroundColor: teintes[evenement.type].fond }]}>
-          <Texte v="fort" couleur={teintes[evenement.type].texte}>
-            {prix(evenement)}
-          </Texte>
-        </View>
-      </View>
-      <View style={[s.ligne, { marginTop: 6, gap: 18 }]}>
-        <Info icone="date" texte={jour(evenement.date, maintenant)} />
-        <Info icone="lieu" texte={evenement.quartier} style={{ flexShrink: 1 }} />
-      </View>
-    </Pressable>
+    <View accessible accessibilityLabel={`${note} étoiles sur 5`} style={{ flexDirection: 'row', gap: 3 }}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <EtoileNote key={n} taille={taille} couleur={n <= Math.round(note) ? couleurs.jaune : couleurs.eteint} />
+      ))}
+    </View>
   );
 }
 
@@ -364,17 +391,17 @@ export function LigneEvenement({
 }: {
   evenement: Evenement;
   maintenant: number;
-  /** Remplace le quartier, par exemple par ce qu'on doit ramener. */
+  /** Remplace le lieu, par exemple par ce qu'on doit ramener. */
   detail?: { icone: NomIcone; texte: string };
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <Appui
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [s.ligne, { gap: 14, opacity: pressed ? 0.7 : 1 }]}>
+      style={[s.ligne, { gap: 14 }]}>
       <View>
-        <Image source={photos[evenement.photo]} contentFit="cover" accessible={false} style={s.vignette} />
+        <Image source={source(evenement.photo)} contentFit="cover" accessible={false} style={s.vignette} />
         <View style={[s.type, { backgroundColor: teintes[evenement.type].fond }]}>
           <Icone
             nom={evenement.type === 'repas' ? 'couverts' : 'ballons'}
@@ -388,9 +415,9 @@ export function LigneEvenement({
           {evenement.titre}
         </Texte>
         <Info icone="date" texte={jour(evenement.date, maintenant)} />
-        <Info icone={detail?.icone ?? 'lieu'} texte={detail?.texte ?? evenement.quartier} />
+        <Info icone={detail?.icone ?? 'lieu'} texte={detail?.texte ?? ou(evenement, 'moi')} />
       </View>
-    </Pressable>
+    </Appui>
   );
 }
 
@@ -445,9 +472,16 @@ const s = StyleSheet.create({
   signe: { fontFamily: polices.titre, fontSize: 22, color: couleurs.encre },
   valeur: { minWidth: 58, textAlign: 'center' },
   avatar: { alignItems: 'center', justifyContent: 'center' },
-  carteTitre: { flex: 1, fontFamily: polices.titre, fontSize: 21 },
   vignette: { width: 84, height: 84, borderRadius: 22 },
-  prix: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: 16 },
+  ajout: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: couleurs.violet,
+  },
+  tete: { marginRight: -8, borderRadius: 40, borderWidth: 2, borderColor: couleurs.blanc },
   type: {
     position: 'absolute',
     right: -5,

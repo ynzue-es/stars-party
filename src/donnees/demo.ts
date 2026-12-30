@@ -1,6 +1,6 @@
 import { VILLES, type Ville } from '@/constants/themes';
 
-import type { Etat, Evenement, Moi, Personne } from './types';
+import type { Etat, Evenement, Lieu, Moi, Personne } from './types';
 
 /** Date ISO dans `jours` jours, à l'heure donnée. Les événements de démo restent ainsi toujours à venir. */
 function dans(jours: number, heures: number, minutes = 0) {
@@ -33,6 +33,22 @@ export function creerDemo(moi: Moi): Etat {
     ville,
     bilan: { soiree, repas },
   });
+
+  // Lieux inventés : annoncer du monde dans un vrai bar serait mentir.
+  const zinc: Lieu = {
+    ...lieu('Vieux quartier', '17 rue du Zinc', 0.006, 0.0),
+    lieu: { id: 'demo-zinc', nom: 'Le Petit Zinc', theme: 'apero' },
+  };
+  const tunnel: Lieu = {
+    ...lieu('Quartier des quais', '40 quai du Port', 0.009, -0.007),
+    lieu: { id: 'demo-tunnel', nom: 'Le Tunnel', theme: 'boite' },
+  };
+  const parc: Lieu = {
+    ...lieu('Côté parc', 'Entrée nord du parc', 0.013, 0.011),
+    lieu: { id: 'demo-parc', nom: 'Le grand parc', theme: 'pleinair' },
+  };
+  const sortie = (l: Lieu, jours: number, ...qui: string[]) =>
+    qui.map((personne) => ({ lieu: l.lieu.id, personne, jour: dans(jours, 21) }));
 
   const base = { prive: false, prix: 0, groupesBienvenus: false } satisfies Partial<Evenement>;
 
@@ -121,7 +137,8 @@ export function creerDemo(moi: Moi): Etat {
       },
       {
         ...base,
-        ...lieu('Quartier des quais', '40 quai du Port', 0.009, -0.007),
+        ...tunnel,
+        adresseVisible: true,
         id: 'tunnel',
         type: 'soiree',
         theme: 'boite',
@@ -154,7 +171,8 @@ export function creerDemo(moi: Moi): Etat {
       },
       {
         ...base,
-        ...lieu('Côté parc', 'Entrée nord du parc', 0.013, 0.011),
+        ...parc,
+        adresseVisible: true,
         id: 'jardin',
         type: 'soiree',
         theme: 'pleinair',
@@ -187,7 +205,8 @@ export function creerDemo(moi: Moi): Etat {
       },
       {
         ...base,
-        ...lieu('Vieux quartier', '17 rue du Zinc', 0.006, 0.0),
+        ...zinc,
+        adresseVisible: true,
         id: 'apero',
         type: 'soiree',
         theme: 'apero',
@@ -239,9 +258,10 @@ export function creerDemo(moi: Moi): Etat {
         groupe: 'coloc',
         envie: 'apero',
         jour: dans(0, 23, 59),
-        quartier: 'Vieux quartier',
-        latitude: centre.latitude - 0.002,
-        longitude: centre.longitude - 0.004,
+        quartier: zinc.lieu.nom,
+        lieu: zinc.lieu.id,
+        latitude: centre.latitude + 0.006,
+        longitude: centre.longitude,
         mot: 'Un bar, puis on voit.',
       },
       {
@@ -249,11 +269,19 @@ export function creerDemo(moi: Moi): Etat {
         groupe: 'levetard',
         envie: 'boite',
         jour: dans(1, 23, 59),
-        quartier: 'Quartier des quais',
-        latitude: centre.latitude + 0.008,
-        longitude: centre.longitude + 0.003,
+        quartier: tunnel.lieu.nom,
+        lieu: tunnel.lieu.id,
+        latitude: centre.latitude + 0.009,
+        longitude: centre.longitude - 0.007,
         mot: 'On cherche du monde pour danser.',
       },
+    ],
+    lieux: [zinc, tunnel, parc],
+    sorties: [
+      ...sortie(zinc, 0, 'ines', 'karim', 'sam', 'lea'),
+      ...sortie(tunnel, 0, 'zoe', 'oscar', 'emma', 'sam'),
+      ...sortie(parc, 0, 'noe', 'jade'),
+      ...sortie(tunnel, 1, 'karim', 'ines', 'alice'),
     ],
     conversations: [
       {

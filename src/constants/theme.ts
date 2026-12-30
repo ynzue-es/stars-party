@@ -7,7 +7,7 @@ export const couleurs = {
   violet: '#8F1FFF',
   /** Étoile posée sur un fond violet. */
   violetFonce: '#7A10E3',
-  /** Les repas et les notes, rien d'autre. Le texte posé dessus est toujours encre : le blanc y est illisible. */
+  /** Les repas, les notes et les touches de couleur des dessins, rien d'autre. Le texte posé dessus est toujours encre : le blanc y est illisible. */
   jaune: '#FFC52E',
   /** Étoile posée sur un fond jaune. */
   jauneFonce: '#FFB300',

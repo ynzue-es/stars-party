@@ -3,13 +3,12 @@ import Svg, { G, Path, Rect } from 'react-native-svg';
 import { couleurs } from '@/constants/theme';
 
 /** L'étoile à quatre branches, dans un carré de 100. Tout le reste en découle. */
-const ETOILE = 'M50 3L61 39L97 50L61 61L50 97L39 61L3 50L39 39Z';
+const ETOILE = 'M50 2L59 41L98 50L59 59L50 98L41 59L2 50L41 41Z';
 
 function Branche({ x = 0, y = 0, k = 1, couleur }: { x?: number; y?: number; k?: number; couleur: string }) {
   return (
     <G transform={`translate(${x} ${y}) scale(${k})`}>
-      {/* Le trait arrondi adoucit les pointes. */}
-      <Path d={ETOILE} fill={couleur} stroke={couleur} strokeWidth={5} strokeLinejoin="round" />
+      <Path d={ETOILE} fill={couleur} />
     </G>
   );
 }
@@ -18,6 +17,21 @@ export function Etoile({ taille, couleur = couleurs.violet }: { taille: number; 
   return (
     <Svg width={taille} height={taille} viewBox="0 0 100 100">
       <Branche couleur={couleur} />
+    </Svg>
+  );
+}
+
+/** L'étoile des notes : plus large et arrondie que celle du logo, pour que le remplissage se lise en petit. */
+export function EtoileNote({ taille, couleur = couleurs.jaune }: { taille: number; couleur?: string }) {
+  return (
+    <Svg width={taille} height={taille} viewBox="0 0 100 100">
+      <Path
+        d="M50 3L61 39L97 50L61 61L50 97L39 61L3 50L39 39Z"
+        fill={couleur}
+        stroke={couleur}
+        strokeWidth={5}
+        strokeLinejoin="round"
+      />
     </Svg>
   );
 }

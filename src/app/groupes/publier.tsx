@@ -1,24 +1,27 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ChampLieu } from '@/components/champ-lieu';
 import { Ecran } from '@/components/ecran';
 import { Bouton, Champ, Puce, Texte } from '@/components/ui';
 import { THEMES } from '@/constants/themes';
-import { useMagasin, useMaintenant } from '@/donnees/magasin';
-import type { Theme } from '@/donnees/types';
+import { estLieu, useMagasin, useMaintenant } from '@/donnees/magasin';
+import type { Lieu, Theme } from '@/donnees/types';
 
 const QUAND = ['Ce soir', 'Demain', 'Après-demain'];
 const ENVIES: Theme[] = ['boite', 'apero', 'karaoke', 'concert', 'pleinair', 'appart', 'table'];
 
 export default function Publier() {
+  // En venant de la page d'un lieu, le lieu et le jour sont déjà choisis.
+  const params = useLocalSearchParams<{ lieu?: string; quand?: string }>();
   const { etat, publierDispo } = useMagasin();
   const maintenant = useMaintenant();
   const miens = etat.groupes.filter((g) => g.membres.includes('moi'));
   const [groupe, setGroupe] = useState(miens[0]?.id);
-  const [envie, setEnvie] = useState<Theme>('boite');
-  const [quand, setQuand] = useState(0);
-  const [quartier, setQuartier] = useState('');
+  const [ou, setOu] = useState<Lieu | null>(() => etat.lieux.find((l) => l.lieu.id === params.lieu) ?? null);
+  const [envie, setEnvie] = useState<Theme>(ou?.lieu.theme ?? 'boite');
+  const [quand, setQuand] = useState(Number(params.quand) || 0);
   const [mot, setMot] = useState('');
 
   const publier = () => {
@@ -30,7 +33,7 @@ export default function Publier() {
       groupe,
       envie,
       jour: jour.toISOString(),
-      quartier: quartier.trim() || 'Centre-ville',
+      ou,
       mot: mot.trim(),
     });
     router.back();
@@ -70,12 +73,12 @@ export default function Publier() {
             ))}
           </View>
         </View>
-        <Champ
-          label="Vers où ?"
-          placeholder="Centre-ville"
-          value={quartier}
-          onChangeText={setQuartier}
-          maxLength={40}
+        <ChampLieu
+          label="Où ?"
+          placeholder="Un bar, une boîte, si tu sais"
+          lieuxSeulement
+          valeur={ou}
+          onChange={(e) => setOu(estLieu(e) ? e : null)}
         />
         <Champ
           label="Un mot"

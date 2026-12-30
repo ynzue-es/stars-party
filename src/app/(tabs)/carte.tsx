@@ -1,14 +1,16 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Appui } from '@/components/appui';
+import { CarteLieu } from '@/components/carte-lieu';
 import { Icone } from '@/components/icone';
 import { AvatarGroupe, LigneEvenement, Puce, Texte } from '@/components/ui';
 import { couleurs, marge, teintes } from '@/constants/theme';
 import { THEMES, VILLES, type Ville } from '@/constants/themes';
-import { jour, prix, visibles } from '@/donnees/calculs';
+import { jour, lieuxDuJour, position, prix, visibles } from '@/donnees/calculs';
 import { prenom, useMagasin, useMaintenant } from '@/donnees/magasin';
 
 type Affiche = 'tout' | 'soiree' | 'repas' | 'groupes';
@@ -27,9 +29,12 @@ export default function Carte() {
   const [choisi, setChoisi] = useState<string | null>(null);
 
   const evenements = visibles(etat, maintenant).filter((e) => affiche === 'tout' || e.type === affiche);
+  const lieux = affiche === 'tout' || affiche === 'groupes' ? lieuxDuJour(etat, maintenant) : [];
+  // Un groupe qui a choisi son lieu est compté dedans : pas de second repère.
   const dispos = etat.dispos.filter(
-    (d) => (affiche === 'tout' || affiche === 'groupes') && new Date(d.jour).getTime() > maintenant,
+    (d) => !d.lieu && (affiche === 'tout' || affiche === 'groupes') && new Date(d.jour).getTime() > maintenant,
   );
+  const lieu = lieux.find((l) => l.lieu.id === choisi);
   const evenement = evenements.find((e) => e.id === choisi);
   const dispo = dispos.find((d) => d.id === choisi);
   const groupe = dispo && etat.groupes.find((g) => g.id === dispo.groupe);
@@ -41,10 +46,12 @@ export default function Carte() {
         showsPointsOfInterests={false}
         initialRegion={{ ...VILLES[etat.moi?.ville as Ville], latitudeDelta: 0.045, longitudeDelta: 0.045 }}
         onPress={() => setChoisi(null)}>
-        {evenements.map((e) => (
+        {evenements.map((e) => {
+          const coordonnees = position(e, 'moi');
+          return coordonnees ? (
           <Marker
             key={e.id}
-            coordinate={e}
+            coordinate={coordonnees}
             accessibilityLabel={`${e.titre}, ${prix(e)}`}
             onPress={(evt) => {
               evt.stopPropagation();
@@ -66,7 +73,29 @@ export default function Carte() {
               </Texte>
             </View>
           </Marker>
-        ))}
+          ) : null;
+        })}
+        {lieux.map((l) =>
+          l.latitude === undefined || l.longitude === undefined ? null : (
+            <Marker
+              key={l.lieu.id}
+              coordinate={{ latitude: l.latitude, longitude: l.longitude }}
+              // Au-dessus du repère d'un événement qui se passerait au même endroit.
+              centerOffset={{ x: 0, y: -40 }}
+              accessibilityLabel={`${l.lieu.nom}, ${l.monde.length} personnes ce soir`}
+              onPress={(evt) => {
+                evt.stopPropagation();
+                setChoisi(l.lieu.id);
+              }}>
+              <View style={[styles.repere, styles.ligne, { gap: 6, backgroundColor: couleurs.encre }]}>
+                <Icone nom="groupe" taille={18} couleur={couleurs.blanc} />
+                <Texte v="fort" allowFontScaling={false} couleur={couleurs.blanc} style={{ fontSize: 15 }}>
+                  {l.monde.length}
+                </Texte>
+              </View>
+            </Marker>
+          ),
+        )}
         {dispos.map((d) => (
           <Marker
             key={d.id}
@@ -89,6 +118,11 @@ export default function Carte() {
         ))}
       </View>
 
+      {lieu ? (
+        <View style={[styles.fiche, { bottom: Math.max(bottom, 84) + 12 }]}>
+          <CarteLieu lieu={lieu} monde={lieu.monde} />
+        </View>
+      ) : null}
       {evenement ? (
         <View style={[styles.fiche, { bottom: Math.max(bottom, 84) + 12 }]}>
           <LigneEvenement
@@ -99,7 +133,7 @@ export default function Carte() {
         </View>
       ) : null}
       {dispo && groupe ? (
-        <Pressable
+        <Appui
           accessibilityRole="button"
           onPress={() => router.push('/groupes')}
           style={[styles.fiche, styles.ligne, { bottom: Math.max(bottom, 84) + 12 }]}>
@@ -110,7 +144,7 @@ export default function Carte() {
               {THEMES[dispo.envie].nom}, {jour(dispo.jour, maintenant).toLowerCase()}
             </Texte>
           </View>
-        </Pressable>
+        </Appui>
       ) : null}
     </View>
   );

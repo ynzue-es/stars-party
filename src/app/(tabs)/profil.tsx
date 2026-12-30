@@ -1,17 +1,19 @@
 import { router, type Href } from 'expo-router';
-import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
 
+import { Appui } from '@/components/appui';
 import { Trophee } from '@/components/dessins';
 import { Ecran } from '@/components/ecran';
 import { Icone, type NomIcone } from '@/components/icone';
 import { Avatar, AvatarGroupe, Bouton, Info, LigneEvenement, Section, Texte } from '@/components/ui';
 import { couleurs } from '@/constants/theme';
-import { estPasse, participe } from '@/donnees/calculs';
+import { estPasse, ou, participe } from '@/donnees/calculs';
 import { prenom, useMagasin, useMaintenant } from '@/donnees/magasin';
+import { choisirPhoto } from '@/donnees/photos';
 import type { Evenement } from '@/donnees/types';
 
 export default function Profil() {
-  const { etat, toutEffacer } = useMagasin();
+  const { etat, toutEffacer, changerPhoto } = useMagasin();
   const maintenant = useMaintenant();
   const moi = etat.moi;
   if (!moi) return null;
@@ -31,13 +33,27 @@ export default function Profil() {
   const role = (e: Evenement): { icone: NomIcone; texte: string } => {
     if (e.hote === 'moi') return { icone: 'maison', texte: 'Chez toi' };
     const objets = e.apports?.filter((a) => a.par === 'moi').map((a) => a.nom);
-    return objets?.length ? { icone: 'panier', texte: objets.join(', ') } : { icone: 'lieu', texte: e.quartier };
+    return objets?.length ? { icone: 'panier', texte: objets.join(', ') } : { icone: 'lieu', texte: ou(e, 'moi') };
+  };
+
+  const prendrePhoto = async () => {
+    try {
+      const photo = await choisirPhoto([1, 1]);
+      if (photo) changerPhoto(photo);
+    } catch {
+      Alert.alert('Photo illisible', 'Essaie avec une autre photo.');
+    }
   };
 
   return (
-    <Ecran>
+    <Ecran tirage>
       <View style={styles.ligne}>
-        <Avatar nom={moi.prenom} taille={84} teinte={0} />
+        <Appui accessibilityRole="button" accessibilityLabel="Changer ma photo" onPress={prendrePhoto}>
+          <Avatar nom={moi.prenom} taille={84} teinte={0} photo={moi.photo} />
+          <View style={styles.plus}>
+            <Icone nom="plus" taille={18} couleur={couleurs.blanc} />
+          </View>
+        </Appui>
         <View style={{ flex: 1 }}>
           <Texte v="titre">{moi.prenom}</Texte>
           <Info icone="lieu" texte={moi.ville} />
@@ -54,13 +70,13 @@ export default function Profil() {
         ))}
       </View>
 
-      <Pressable accessibilityRole="button" onPress={() => router.push('/classement')} style={styles.classement}>
+      <Appui accessibilityRole="button" onPress={() => router.push('/classement')} style={styles.classement}>
         <View style={{ flex: 1 }}>
           <Texte v="section">Les meilleurs hôtes</Texte>
           <Texte>Le classement de {moi.ville}</Texte>
         </View>
         <Trophee taille={84} />
-      </Pressable>
+      </Appui>
 
       <Liste titre="À venir" icone="date" evenements={aVenir} maintenant={maintenant} detail={role} />
       {aVenir.length === 0 ? (
@@ -91,7 +107,7 @@ export default function Profil() {
       </Section>
 
       <View style={styles.bas}>
-        <Pressable
+        <Appui
           accessibilityRole="button"
           onPress={() =>
             Alert.alert('Tout effacer ?', 'Ton profil et tes événements seront supprimés de ce téléphone.', [
@@ -100,9 +116,9 @@ export default function Profil() {
             ])
           }>
           <Texte v="fort">Tout effacer et recommencer</Texte>
-        </Pressable>
+        </Appui>
         <Texte v="petit" accessibilityRole="link" onPress={() => Linking.openURL('https://storyset.com/people')}>
-          People illustrations by Storyset. Photos Unsplash.
+          People illustrations by Storyset. Photos Unsplash. Adresses © OpenStreetMap.
         </Texte>
       </View>
     </Ecran>
@@ -142,6 +158,19 @@ function Liste({
 
 const styles = StyleSheet.create({
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  plus: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 2,
+    borderColor: couleurs.blanc,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: couleurs.violet,
+  },
   chiffres: { flexDirection: 'row', gap: 12, marginTop: 24 },
   classement: {
     flexDirection: 'row',

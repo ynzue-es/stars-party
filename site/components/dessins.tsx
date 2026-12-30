@@ -1,5 +1,5 @@
 /** Les dessins maison, les mêmes que dans l'app (src/components/dessins.tsx, écrit pour React Native). */
-const ETOILE = "M50 3L61 39L97 50L61 61L50 97L39 61L3 50L39 39Z";
+const ETOILE = "M50 2L59 41L98 50L59 59L50 98L41 59L2 50L41 41Z";
 
 type Props = { className?: string };
 
@@ -8,11 +8,7 @@ function Branche({ x = 0, y = 0, k = 1, couleur }: { x?: number; y?: number; k?:
     <path
       d={ETOILE}
       transform={`translate(${x} ${y}) scale(${k})`}
-      fill={couleur}
-      stroke={couleur}
-      strokeWidth={5}
-      strokeLinejoin="round"
-    />
+      fill={couleur}    />
   );
 }
 

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Tirage } from '@/components/tirage';
 import { Pied, Texte } from '@/components/ui';
 import { couleurs, marge } from '@/constants/theme';
 
@@ -10,13 +11,15 @@ type EcranProps = {
   phrase?: string;
   /** Contenu bord à bord, sous la barre d'état : photo ou illustration. */
   image?: ReactNode;
+  /** Permet de tirer vers le bas pour mettre à jour. */
+  tirage?: boolean;
   /** Action fixe en bas. */
   pied?: ReactNode;
   children?: ReactNode;
 };
 
 /** Base commune des écrans : fond blanc, grand titre, une phrase, puis le contenu. */
-export function Ecran({ titre, phrase, image, pied, children }: EcranProps) {
+export function Ecran({ titre, phrase, image, tirage, pied, children }: EcranProps) {
   const insets = useSafeAreaInsets();
   // Sur iOS, la ScrollView ajoute elle-même les marges de l'encoche, de l'en-tête et de la barre d'onglets.
   const haut = image || Platform.OS === 'ios' ? 0 : insets.top;
@@ -24,6 +27,7 @@ export function Ecran({ titre, phrase, image, pied, children }: EcranProps) {
   return (
     <View style={styles.fond}>
       <ScrollView
+        refreshControl={tirage ? <Tirage /> : undefined}
         contentInsetAdjustmentBehavior={image ? 'never' : 'automatic'}
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"

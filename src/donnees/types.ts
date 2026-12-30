@@ -14,7 +14,30 @@ export type Personne = {
   bilan?: Record<TypeEvenement, Bilan>;
 };
 
-export type Moi = Personne & { envies: Theme[] };
+/** Une photo prise dans la photothèque, copiée dans le dossier de l'app. */
+export type PhotoPerso = { fichier: string };
+export type Photo = NomPhoto | PhotoPerso;
+
+export type Moi = Personne & { envies: Theme[]; photo?: PhotoPerso };
+
+/** Une adresse, et l'établissement qui s'y trouve s'il y en a un. */
+export type Endroit = {
+  /** Même identifiant pour tout le monde : c'est ce qui permet de compter qui va au même endroit. */
+  lieu?: { id: string; nom: string; theme: Theme };
+  adresse: string;
+  /** Déduit de l'adresse : ce qu'on montre quand elle n'est pas publique. */
+  quartier: string;
+  ville: string;
+  /** Absentes si l'adresse a été écrite à la main. */
+  latitude?: number;
+  longitude?: number;
+};
+
+/** Un bar, une boîte, un parc… où des gens ont annoncé qu'ils allaient. */
+export type Lieu = Endroit & { lieu: NonNullable<Endroit['lieu']> };
+
+/** Quelqu'un qui annonce publiquement aller dans un lieu, un jour donné. */
+export type Sortie = { lieu: string; personne: string; jour: string };
 
 export type Apport = { id: string; nom: string; icone?: NomIcone; par?: string };
 export type Don = { id: string; par: string; montant: number };
@@ -23,21 +46,18 @@ export type Pot = { nom: string; objectif?: number; dons: Don[] };
 /** Les trois façons de compter l'argent autour d'un événement. L'app n'encaisse rien. */
 export type SorteDePot = 'cadeau' | 'cagnotte' | 'courses';
 
-export type Evenement = {
+export type Evenement = Endroit & {
   id: string;
   type: TypeEvenement;
   theme: Theme;
   titre: string;
-  photo: NomPhoto;
+  photo: Photo;
   /** Date ISO. */
   date: string;
-  ville: string;
-  /** Visible par tous. */
-  quartier: string;
-  /** Visible seulement par l'hôte et les inscrits. */
-  adresse: string;
-  latitude: number;
-  longitude: number;
+  /** Sur un événement public, l'adresse exacte est montrée à tous. Sinon, seulement aux inscrits. */
+  adresseVisible?: boolean;
+  /** Étage, code… Toujours réservé aux inscrits. */
+  acces?: string;
   hote: string;
   prive: boolean;
   prix: number;
@@ -59,6 +79,8 @@ export type Dispo = {
   /** Date ISO. */
   jour: string;
   quartier: string;
+  /** Où le groupe compte aller, s'il a choisi. */
+  lieu?: string;
   latitude: number;
   longitude: number;
   mot: string;
@@ -92,6 +114,8 @@ export type Etat = {
   evenements: Evenement[];
   groupes: Groupe[];
   dispos: Dispo[];
+  lieux: Lieu[];
+  sorties: Sortie[];
   conversations: Conversation[];
   notes: Note[];
   favoris: string[];

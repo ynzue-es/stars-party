@@ -53,7 +53,7 @@ const AMBIANCES: Record<
 const ORDRE: Ambiance[] = ["soiree", "repas"];
 
 /** Les pointes de l'étoile du logo, autour de son centre. */
-const POINTES = [[0, -47], [11, -11], [47, 0], [11, 11], [0, 47], [-11, 11], [-47, 0], [-11, -11]];
+const POINTES = [[0, -48], [9, -9], [48, 0], [9, 9], [0, 48], [-9, 9], [-48, 0], [-9, -9]];
 
 /** L'étoile posée en (x, y), à l'échelle `k`, tournée de `angle` radians. */
 const etoile = (x: number, y: number, k: number, angle: number) => {
@@ -98,8 +98,8 @@ export function Hero() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finir();
 
     enCours.current = true;
-    // Le creux entre deux branches est à 15 unités du centre : c'est lui qui doit dépasser le coin le plus éloigné.
-    const fin = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) / 15;
+    // Le creux entre deux branches est à 12,7 unités du centre : c'est lui qui doit dépasser le coin le plus éloigné.
+    const fin = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) / 12.7;
     const e = { k: 0, angle: -1.2 };
     entre.style.clipPath = etoile(x, y, 0, 0);
     gsap.to(e, {

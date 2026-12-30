@@ -5,8 +5,10 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useReducedMotion } from 'react-native-reanimated';
 
+import { Ouverture } from '@/components/ouverture';
 import { couleurs } from '@/constants/theme';
 import { Magasin, useMagasin } from '@/donnees/magasin';
 
@@ -26,6 +28,8 @@ function Navigation() {
   // Si une police échoue, on ouvre quand même l'app avec celle du système.
   const pret = donneesPretes && (chargees || erreur !== null);
 
+  const [ouverture, setOuverture] = useState(!useReducedMotion());
+
   useEffect(() => {
     if (pret) SplashScreen.hideAsync();
   }, [pret]);
@@ -36,7 +40,7 @@ function Navigation() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style={ouverture ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           title: '',
@@ -60,11 +64,14 @@ function Navigation() {
           <Stack.Screen name="groupes/index" />
           <Stack.Screen name="groupes/publier" />
           <Stack.Screen name="groupes/nouveau" />
+          <Stack.Screen name="lieux" />
+          <Stack.Screen name="lieu/[id]" />
           <Stack.Screen name="conversation/[id]" />
           <Stack.Screen name="hote/[id]" />
           <Stack.Screen name="classement" />
         </Stack.Protected>
       </Stack>
+      {ouverture ? <Ouverture onFin={() => setOuverture(false)} /> : null}
     </>
   );
 }

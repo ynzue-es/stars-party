@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -12,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Appui } from '@/components/appui';
 import { Ecran } from '@/components/ecran';
 import { Icone } from '@/components/icone';
 import { Champ, LigneEvenement, Texte } from '@/components/ui';
@@ -91,14 +91,14 @@ export default function Conversation() {
             maxLength={500}
           />
         </View>
-        <Pressable
+        <Appui
           accessibilityRole="button"
           accessibilityLabel="Envoyer"
           disabled={!texte.trim()}
           onPress={partir}
           style={[styles.envoyer, { opacity: texte.trim() ? 1 : 0.4 }]}>
           <Icone nom="envoyer" couleur={couleurs.blanc} />
-        </Pressable>
+        </Appui>
       </View>
     </KeyboardAvoidingView>
   );

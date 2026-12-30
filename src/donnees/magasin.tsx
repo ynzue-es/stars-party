@@ -1,10 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
 import { VILLES, type Ville } from '@/constants/themes';
 
+import { memeJour } from './calculs';
 import { creerDemo } from './demo';
-import type { Dispo, Etat, Evenement, Message, Moi, Note, Pot, SorteDePot } from './types';
+import { effacerPhotos } from './photos';
+import type { Dispo, Endroit, Etat, Evenement, Lieu, Message, Moi, Note, PhotoPerso, Pot, SorteDePot } from './types';
 
 /**
  * Toutes les données de l'app, gardées sur le téléphone.
@@ -19,6 +22,8 @@ const VIDE: Etat = {
   evenements: [],
   groupes: [],
   dispos: [],
+  lieux: [],
+  sorties: [],
   conversations: [],
   notes: [],
   favoris: [],
@@ -26,24 +31,43 @@ const VIDE: Etat = {
 
 const nouvelId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
-/** Position proche du centre : l'adresse saisie n'est pas encore convertie en coordonnées. */
+/** Position proche du centre, pour un groupe qui n'a pas dit où il allait. */
 function autourDe(ville: string) {
   const centre = VILLES[ville as Ville];
   const ecart = () => (Math.random() - 0.5) * 0.02;
   return { latitude: centre.latitude + ecart(), longitude: centre.longitude + ecart() };
 }
 
-type NouvelEvenement = Omit<Evenement, 'id' | 'hote' | 'inscrits' | 'ville' | 'latitude' | 'longitude'>;
-type NouvelleDispo = Pick<Dispo, 'groupe' | 'envie' | 'jour' | 'quartier' | 'mot'>;
+type NouvelEvenement = Omit<Evenement, 'id' | 'hote' | 'inscrits'>;
+type NouvelleDispo = Pick<Dispo, 'groupe' | 'envie' | 'jour' | 'mot'> & { ou: Lieu | null };
+
+export const estLieu = (e: Endroit | null): e is Lieu => Boolean(e?.lieu);
+
+/** Fait connaître un lieu à l'app, une seule fois. */
+const avecLieu = (lieux: Lieu[], { lieu, adresse, quartier, ville, latitude, longitude }: Lieu): Lieu[] =>
+  lieux.some((l) => l.lieu.id === lieu.id)
+    ? lieux
+    : [...lieux, { lieu, adresse, quartier, ville, latitude, longitude }];
 
 function useDonnees() {
   const [etat, setEtat] = useState<Etat>(VIDE);
   const [pret, setPret] = useState(false);
+  const [maintenant, setMaintenant] = useState(() => Date.now());
+
+  // En revenant dans l'app, « ce soir » et les événements terminés doivent être à jour.
+  useEffect(() => {
+    const ecoute = AppState.addEventListener('change', (s) => s === 'active' && setMaintenant(Date.now()));
+    return () => ecoute.remove();
+  }, []);
 
   useEffect(() => {
     AsyncStorage.getItem(CLE)
       .then((texte) => {
-        if (texte) setEtat({ ...VIDE, ...(JSON.parse(texte) as Etat) });
+        if (!texte) return;
+        const lu = { ...VIDE, ...(JSON.parse(texte) as Partial<Etat>) };
+        // Données d'avant les lieux : on ajoute ceux de la démo sans toucher au reste.
+        const { lieux, sorties } = lu.moi && !lu.lieux.length ? creerDemo(lu.moi) : lu;
+        setEtat({ ...lu, lieux, sorties });
       })
       // Données illisibles : on repart de l'accueil plutôt que de bloquer l'app.
       .catch((erreur) => console.warn('Lecture des données impossible', erreur))
@@ -71,17 +95,45 @@ function useDonnees() {
   return {
     etat,
     pret,
+    maintenant,
+    /**
+     * ponytail: tout est sur le téléphone, donc seule l'heure change : les événements terminés s'en vont.
+     * L'appel au serveur viendra ici, à la place de l'attente.
+     */
+    async rafraichir() {
+      await new Promise((suite) => setTimeout(suite, 700));
+      setMaintenant(Date.now());
+    },
 
     demarrer: (profil: Omit<Moi, 'id'>) => setEtat(creerDemo({ ...profil, id: 'moi' })),
-    toutEffacer: () => setEtat(VIDE),
+    toutEffacer() {
+      effacerPhotos();
+      setEtat(VIDE);
+    },
+    changerPhoto: (photo: PhotoPerso) => setEtat((s) => (s.moi ? { ...s, moi: { ...s.moi, photo } } : s)),
+
+    ajouterLieu: (lieu: Lieu) => setEtat((s) => ({ ...s, lieux: avecLieu(s.lieux, lieu) })),
+    /** Annonce qu'on va dans ce lieu ce jour-là, ou qu'on n'y va plus. */
+    basculerSortie: (lieu: string, jour: string) =>
+      setEtat((s) => {
+        const autres = s.sorties.filter((x) => x.lieu !== lieu || x.personne !== 'moi' || !memeJour(x.jour, jour));
+        return {
+          ...s,
+          sorties: autres.length < s.sorties.length ? autres : [...autres, { lieu, personne: 'moi', jour }],
+        };
+      }),
 
     creerEvenement(nouveau: NouvelEvenement) {
       const id = nouvelId();
       setEtat((s) => {
         if (!s.moi) return s;
-        const ville = s.moi.ville;
-        const evenement: Evenement = { ...nouveau, ...autourDe(ville), id, ville, hote: 'moi', inscrits: [] };
-        return { ...s, evenements: [...s.evenements, evenement] };
+        const evenement: Evenement = { ...nouveau, id, hote: 'moi', inscrits: [] };
+        return {
+          ...s,
+          evenements: [...s.evenements, evenement],
+          // Un événement privé ou à l'adresse cachée ne doit pas faire apparaître son lieu.
+          lieux: !nouveau.prive && nouveau.adresseVisible && estLieu(nouveau) ? avecLieu(s.lieux, nouveau) : s.lieux,
+        };
       });
       return id;
     },
@@ -112,8 +164,12 @@ function useDonnees() {
         favoris: s.favoris.includes(id) ? s.favoris.filter((f) => f !== id) : [...s.favoris, id],
       })),
 
+    /** L'hôte ajoute un besoin, à prendre. Un invité ajoute ce qu'il ramène lui-même. */
     ajouterApport: (id: string, nom: string) =>
-      surEvenement(id, (e) => ({ ...e, apports: [...(e.apports ?? []), { id: nouvelId(), nom }] })),
+      surEvenement(id, (e) => ({
+        ...e,
+        apports: [...(e.apports ?? []), { id: nouvelId(), nom, par: e.hote === 'moi' ? undefined : 'moi' }],
+      })),
     /** Prend un objet libre, ou le rend si c'était le mien. Celui d'un autre ne bouge pas. */
     basculerApport: (id: string, apport: string) =>
       surEvenement(id, (e) => ({
@@ -156,11 +212,19 @@ function useDonnees() {
       return conversation;
     },
     /** Un groupe n'a qu'une annonce à la fois : la nouvelle remplace l'ancienne. */
-    publierDispo: (nouvelle: NouvelleDispo) =>
+    publierDispo: ({ ou, ...nouvelle }: NouvelleDispo) =>
       setEtat((s) => {
         if (!s.moi) return s;
-        const dispo: Dispo = { ...nouvelle, ...autourDe(s.moi.ville), id: nouvelId() };
-        return { ...s, dispos: [dispo, ...s.dispos.filter((d) => d.groupe !== nouvelle.groupe)] };
+        const centre = autourDe(s.moi.ville);
+        const dispo: Dispo = {
+          ...nouvelle,
+          id: nouvelId(),
+          quartier: ou?.lieu.nom ?? s.moi.ville,
+          lieu: ou?.lieu.id,
+          latitude: ou?.latitude ?? centre.latitude,
+          longitude: ou?.longitude ?? centre.longitude,
+        };
+        return { ...s, lieux: ou ? avecLieu(s.lieux, ou) : s.lieux, dispos: [dispo, ...s.dispos.filter((d) => d.groupe !== nouvelle.groupe)] };
       }),
     retirerDispo: (id: string) => setEtat((s) => ({ ...s, dispos: s.dispos.filter((d) => d.id !== id) })),
 
@@ -233,8 +297,5 @@ export function prenom(etat: Etat, id: string) {
   return etat.personnes.find((p) => p.id === id)?.prenom ?? 'Quelqu’un';
 }
 
-/** L'heure d'ouverture de l'écran : évite de relire l'horloge à chaque rendu. */
-export function useMaintenant() {
-  const [maintenant] = useState(() => Date.now());
-  return maintenant;
-}
+/** L'heure de référence, commune à tous les écrans : elle avance au retour dans l'app ou en tirant vers le bas. */
+export const useMaintenant = () => useMagasin().maintenant;

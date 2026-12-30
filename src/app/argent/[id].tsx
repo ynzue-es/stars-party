@@ -1,7 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Appui } from '@/components/appui';
 import { Etoile } from '@/components/dessins';
 import { Ecran } from '@/components/ecran';
 import { Avatar, Bouton, Compteur, Texte } from '@/components/ui';
@@ -80,9 +81,9 @@ export default function Argent() {
               {prenom(etat, don.par)}
             </Texte>
             {don.par === 'moi' ? (
-              <Pressable accessibilityRole="button" hitSlop={12} onPress={() => retirerDon(e.id, sorte, don.id)}>
+              <Appui accessibilityRole="button" hitSlop={12} onPress={() => retirerDon(e.id, sorte, don.id)}>
                 <Texte couleur={couleurs.violet}>Retirer</Texte>
-              </Pressable>
+              </Appui>
             ) : null}
             <Texte v="fort">{euros(don.montant)}</Texte>
           </View>

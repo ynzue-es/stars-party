@@ -22,6 +22,54 @@ export function visibles(etat: Etat, maintenant: number) {
 
 export type Filtre = 'pourtoi' | TypeEvenement | Theme;
 
+/** Un événement privé n'est vu que par ses inscrits : la question ne se pose que pour un événement public. */
+export const voitAdresse = (e: Evenement, personne: string) => Boolean(e.adresseVisible) || participe(e, personne);
+
+/** Le lieu tel que cette personne a le droit de le voir. */
+export const ou = (e: Evenement, personne: string) =>
+  voitAdresse(e, personne) ? (e.lieu?.nom ?? (e.adresse || e.quartier)) : e.quartier;
+
+/** Position sur la carte. Sans droit à l'adresse, elle est arrondie à environ 500 m. */
+export function position(e: Evenement, personne: string) {
+  if (e.latitude === undefined || e.longitude === undefined) return null;
+  if (voitAdresse(e, personne)) return { latitude: e.latitude, longitude: e.longitude };
+  const arrondir = (n: number) => Math.round(n * 200) / 200;
+  return { latitude: arrondir(e.latitude), longitude: arrondir(e.longitude) };
+}
+
+export const memeJour = (a: string | number, b: string | number) =>
+  new Date(a).toDateString() === new Date(b).toDateString();
+
+/**
+ * Qui sera dans ce lieu ce jour-là : annonces perso, groupes dispo et événements publics, sans doublon.
+ * Un événement privé, ou dont l'adresse est cachée, ne compte jamais : il trahirait où il se passe.
+ */
+export function attendus(etat: Etat, lieu: string, date: string | number) {
+  const groupes = etat.dispos.filter((d) => d.lieu === lieu && memeJour(d.jour, date)).map((d) => d.groupe);
+  return [
+    ...new Set([
+      ...etat.sorties.filter((s) => s.lieu === lieu && memeJour(s.jour, date)).map((s) => s.personne),
+      ...etat.groupes.filter((g) => groupes.includes(g.id)).flatMap((g) => g.membres),
+      ...etat.evenements
+        .filter((e) => e.lieu?.id === lieu && !e.prive && e.adresseVisible && memeJour(e.date, date))
+        .flatMap((e) => [e.hote, ...e.inscrits]),
+    ]),
+  ];
+}
+
+/**
+ * ponytail: seuils fixes, faute de connaître la capacité des lieux. À régler quand il y aura du monde.
+ */
+export const affluence = (n: number) =>
+  n >= 8 ? 'Ça va être plein' : n >= 4 ? 'Ça se remplit' : n > 0 ? 'Ça commence' : 'Personne pour l’instant';
+
+/** Les lieux où des gens vont ce jour-là, les plus remplis d'abord. */
+export const lieuxDuJour = (etat: Etat, date: string | number) =>
+  etat.lieux
+    .map((l) => ({ ...l, monde: attendus(etat, l.lieu.id, date) }))
+    .filter((l) => l.monde.length > 0)
+    .sort((a, b) => b.monde.length - a.monde.length);
+
 const simplifier = (texte: string) => texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
 export function filtrer(evenements: Evenement[], filtre: Filtre, recherche: string, envies: Theme[]) {
@@ -29,7 +77,7 @@ export function filtrer(evenements: Evenement[], filtre: Filtre, recherche: stri
   const trouves = evenements.filter(
     (e) =>
       (filtre === 'pourtoi' || e.type === filtre || e.theme === filtre) &&
-      (!mots || simplifier(`${e.titre} ${e.quartier} ${e.ville}`).includes(mots)),
+      (!mots || simplifier(`${e.titre} ${e.quartier} ${e.ville} ${e.adresseVisible ? ou(e, '') : ''}`).includes(mots)),
   );
   // « Pour toi » remonte les envies choisies à l'inscription, sans rien cacher.
   if (filtre !== 'pourtoi') return trouves;
@@ -95,6 +143,9 @@ export function jour(iso: string, maintenant: number) {
   return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
 
+/** Ce message peut circuler : il ne donne l'adresse que si elle est publique. */
+const lieuPublic = (e: Evenement) => [...new Set([ou(e, ''), e.ville])].join(', ');
+
 /** Le lien de partage n'existe pas encore : on envoie l'essentiel en texte. */
 export const invitation = (e: Evenement, maintenant: number) =>
-  `${e.titre}, ${jour(e.date, maintenant).toLowerCase()} à ${heure(e.date)}, ${e.quartier} (${e.ville}). ${prix(e)}. Tu viens ?`;
+  `${e.titre}, ${jour(e.date, maintenant).toLowerCase()} à ${heure(e.date)}, ${lieuPublic(e)}. ${prix(e)}. Tu viens ?`;

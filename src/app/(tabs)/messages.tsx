@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Appui } from '@/components/appui';
 import { Ecran } from '@/components/ecran';
 import { Icone } from '@/components/icone';
 import { AvatarGroupe, Bouton, Texte } from '@/components/ui';
@@ -23,23 +24,23 @@ export default function Messages() {
   };
 
   return (
-    <Ecran>
+    <Ecran tirage>
       <View style={styles.entete}>
         <Texte v="titre">Messages</Texte>
-        <Pressable
+        <Appui
           accessibilityRole="button"
           accessibilityLabel="Créer un groupe"
           onPress={() => router.push('/groupes/nouveau')}
           style={styles.plus}>
           <Icone nom="plus" taille={26} />
-        </Pressable>
+        </Appui>
       </View>
 
       <View style={{ marginTop: 14 }}>
         {conversations.map((c) => {
           const dernier = c.messages.at(-1);
           return (
-            <Pressable
+            <Appui
               key={c.id}
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/conversation/[id]', params: { id: c.id } })}
@@ -63,7 +64,7 @@ export default function Messages() {
                   </View>
                 ) : null}
               </View>
-            </Pressable>
+            </Appui>
           );
         })}
       </View>

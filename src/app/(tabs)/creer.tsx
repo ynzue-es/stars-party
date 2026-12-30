@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Appui } from '@/components/appui';
 import { Cloche, Coupe } from '@/components/dessins';
 import { Ecran } from '@/components/ecran';
 import { Texte } from '@/components/ui';
@@ -25,10 +26,10 @@ function Choix({ type }: { type: TypeEvenement }) {
   const couleur = teintes[type].texte;
 
   return (
-    <Pressable
+    <Appui
       accessibilityRole="button"
       onPress={() => router.push({ pathname: '/nouveau/[type]', params: { type } })}
-      style={({ pressed }) => [styles.carte, { backgroundColor: teintes[type].fond, opacity: pressed ? 0.85 : 1 }]}>
+      style={[styles.carte, { backgroundColor: teintes[type].fond }]}>
       <View style={styles.dessin}>
         {soiree ? <Coupe taille={130} couleur={couleurs.blanc} /> : <Cloche taille={130} />}
       </View>
@@ -36,7 +37,7 @@ function Choix({ type }: { type: TypeEvenement }) {
         {titre}
       </Texte>
       <Texte couleur={couleur}>{phrase}</Texte>
-    </Pressable>
+    </Appui>
   );
 }
 

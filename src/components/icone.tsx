@@ -9,16 +9,19 @@ export function Icone({
   nom,
   taille = 24,
   couleur = couleurs.encre,
+  plein = false,
 }: {
   nom: NomIcone;
   taille?: number;
   couleur?: string;
+  /** Remplit la forme, pour un état activé. */
+  plein?: boolean;
 }) {
   return (
     <SvgXml
       width={taille}
       height={taille}
-      xml={`<svg viewBox="0 0 24 24" fill="none" stroke="${couleur}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TRACES[nom]}</svg>`}
+      xml={`<svg viewBox="0 0 24 24" fill="${plein ? couleur : 'none'}" stroke="${couleur}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TRACES[nom]}</svg>`}
     />
   );
 }
